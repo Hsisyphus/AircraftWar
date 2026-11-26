@@ -1,6 +1,7 @@
 package edu.hitsz;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -8,23 +9,30 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import edu.hitsz.application.BaseGame;
 import edu.hitsz.application.EasyGame;
+import edu.hitsz.application.HardGame;
+import edu.hitsz.application.NormalGame;
 
 /**
- * 程序入口。
+ * 游戏页（课件 p30 思考题里叫 GameActivity，本工程沿用实验二就有的 MainActivity 命名，职责相同）。
  * <p>
  * 迁移说明（Windows -> Android）：
  * <ul>
- *   <li>Windows 版入口是 Main.main() 里 new DifficultySelectFrame()；
- *       Android 没有 main 方法，入口是本 Activity（LAUNCHER）。</li>
- *   <li>实验二先按课件示例直接加载简单模式：setContentView(new EasyGame(this))，
- *       难度选择页面与页面跳转留到实验三。</li>
+ *   <li>Windows 版入口是 Main.main() 里 new DifficultySelectFrame()；Android 的入口是
+ *       {@link DifficultySelectActivity}，本页由它通过显式 Intent 启动。</li>
+ *   <li>难度参数由 Intent 的 extra 传进来（课件 p17：putExtra / getStringExtra）。</li>
  *   <li>游戏画面用 SurfaceView 而不是 layout 里的普通 View。</li>
  * </ul>
  */
 public class MainActivity extends AppCompatActivity {
 
-    private EasyGame game;
+    private static final String TAG = "MainActivity";
+
+    private BaseGame game;
+
+    /** 当前难度，默认简单模式（直接启动本页时兜底） */
+    private String difficulty = DifficultySelectActivity.DIFFICULTY_EASY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,8 +41,15 @@ public class MainActivity extends AppCompatActivity {
         // 游戏过程中不要锁屏
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        // 加载游戏画面（自定义 SurfaceView）
-        game = new EasyGame(this);
+        // 课件 p17：接收上一个页面 putExtra 传过来的难度
+        String extra = getIntent().getStringExtra(DifficultySelectActivity.EXTRA_DIFFICULTY);
+        if (extra != null && !extra.isEmpty()) {
+            difficulty = extra;
+        }
+        Log.i(TAG, "本局难度：" + difficulty);
+
+        // 按难度创建对应的游戏实现类（模板方法模式的具体子类）
+        game = createGame(difficulty);
 
         // 游戏结束的回调发生在绘制子线程，必须 runOnUiThread 切回主线程才能弹 UI
         game.setGameOverListener(score -> runOnUiThread(() ->
@@ -56,6 +71,19 @@ public class MainActivity extends AppCompatActivity {
             controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
             controller.setSystemBarsBehavior(
                     WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
+    }
+
+    /** 按难度字符串创建对应的游戏对象 */
+    private BaseGame createGame(String difficulty) {
+        switch (difficulty) {
+            case DifficultySelectActivity.DIFFICULTY_HARD:
+                return new HardGame(this);
+            case DifficultySelectActivity.DIFFICULTY_NORMAL:
+                return new NormalGame(this);
+            case DifficultySelectActivity.DIFFICULTY_EASY:
+            default:
+                return new EasyGame(this);
         }
     }
 
