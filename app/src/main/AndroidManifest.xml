@@ -11,8 +11,14 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AircraftWar">
+
+        <!--
+          入口换了：实验二时 LAUNCHER 在 MainActivity（直接进简单模式），
+          实验三按课件「2. 根据用户选择的难度跳转到对应的游戏场景」，
+          入口改成难度选择页（课件 p10 思考题：新增 Activity 就要在 <application> 里加一条）。
+        -->
         <activity
-            android:name=".MainActivity"
+            android:name=".DifficultySelectActivity"
             android:exported="true"
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|keyboardHidden">
@@ -22,6 +28,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 游戏页：只由难度选择页通过显式 Intent 启动，所以 exported=false -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
     </application>
 
 </manifest>
