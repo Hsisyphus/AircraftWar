@@ -125,6 +125,8 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
     public void surfaceCreated(SurfaceHolder holder) {
         // 一次性加载并缓存图片（课件坑 #2：循环里只绘制，不要每帧 decode）
         ImageManager.load(getContext().getApplicationContext());
+        // 初始化音频（MediaPlayer + SoundPool），全局只做一次
+        MusicManager.getInstance().init(getContext());
         touchLift = ImageManager.HERO_IMAGE.getHeight() / 2f + 10f;
 
         // 首次进入才初始化；从后台回来（surface 重建）要保留当前进度
@@ -352,6 +354,7 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
     /** Activity.onPause -> 停线程（同时停止逻辑与绘制） */
     public void pauseGame() {
         stopLoop();
+        MusicManager.getInstance().pauseBgm();
         Log.i(TAG, "pauseGame");
     }
 
@@ -359,6 +362,7 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
     public void resumeGame() {
         if (surfaceValid && heroAircraft != null) {
             startLoop();
+            MusicManager.getInstance().resumeBgm();
             Log.i(TAG, "resumeGame");
         }
     }
@@ -523,6 +527,8 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
             if (heroAircraft.crash(bullet)) {
                 heroAircraft.decreaseHp(bullet.getPower());
                 bullet.vanish();
+                // 课件 p23：bullet_hit 的两个播放时机之一 —— 敌机子弹击中英雄机
+                MusicManager.getInstance().playBulletHit();
             }
         }
 
