@@ -1,12 +1,16 @@
 package edu.hitsz;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
 import android.util.Log;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import edu.hitsz.application.BaseGame;
@@ -17,12 +21,12 @@ import edu.hitsz.application.NormalGame;
 /**
  * 游戏页（课件 p30 思考题里叫 GameActivity，本工程沿用实验二就有的 MainActivity 命名，职责相同）。
  * <p>
- * 迁移说明（Windows -> Android）：
  * <ul>
- *   <li>Windows 版入口是 Main.main() 里 new DifficultySelectFrame()；Android 的入口是
- *       {@link DifficultySelectActivity}，本页由它通过显式 Intent 启动。</li>
- *   <li>难度参数由 Intent 的 extra 传进来（课件 p17：putExtra / getStringExtra）。</li>
- *   <li>游戏画面用 SurfaceView 而不是 layout 里的普通 View。</li>
+ *   <li>入口：由 {@link DifficultySelectActivity} 通过显式 Intent 启动；</li>
+ *   <li>难度：从 Intent 的 extra 取（课件 p17 putExtra / getStringExtra）；</li>
+ *   <li>游戏结束：按课件 p30–p32 的写法，子线程的 BaseGame 通过 {@link Message}
+ *       把「游戏结束」发给本页（主线程）创建的 {@link Handler}，由 handleMessage 处理。
+ *       这就回答了课件的思考题「游戏结束时如何跳转到排行榜页面」——换页面/弹窗必须回主线程做。</li>
  * </ul>
  */
 public class MainActivity extends AppCompatActivity {
@@ -33,6 +37,20 @@ public class MainActivity extends AppCompatActivity {
 
     /** 当前难度，默认简单模式（直接启动本页时兜底） */
     private String difficulty = DifficultySelectActivity.DIFFICULTY_EASY;
+
+    /**
+     * 课件 p32：在主线程 Activity 中创建 Handler 类的对象，重写 handleMessage() 方法。
+     * 系统自动为 UI 线程初始化了 Looper，所以直接用 Looper.getMainLooper()。
+     */
+    private final Handler mHandler = new Handler(Looper.getMainLooper()) {
+        @Override
+        public void handleMessage(@NonNull Message msg) {
+            if (msg.what == BaseGame.MSG_GAME_OVER) {
+                // msg.arg1 携带了本局得分
+                showGameOverDialog(msg.arg1);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,11 +69,8 @@ public class MainActivity extends AppCompatActivity {
         // 按难度创建对应的游戏实现类（模板方法模式的具体子类）
         game = createGame(difficulty);
 
-        // 游戏结束的回调发生在绘制子线程，必须 runOnUiThread 切回主线程才能弹 UI
-        game.setGameOverListener(score -> runOnUiThread(() ->
-                Toast.makeText(MainActivity.this,
-                        "游戏结束，得分：" + score + "（点击屏幕重新开始）",
-                        Toast.LENGTH_SHORT).show()));
+        // 把主线程的 Handler 交给游戏线程，游戏结束时由它 sendMessage 回来
+        game.setGameOverHandler(mHandler);
 
         setContentView(game);
 
@@ -87,10 +102,28 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * 游戏结束弹窗（在主线程执行）。
+     * <p>
+     * 实验三阶段还没有排行榜页面（属实验四），所以这里只做到「重开一局 / 返回难度选择」；
+     * 等实验四做好 RankActivity，把「返回难度选择」换成 startActivity(RankActivity) 即可，
+     * 消息通路不用改。
+     */
+    private void showGameOverDialog(int score) {
+        Log.i(TAG, "handleMessage 收到游戏结束消息，得分：" + score);
+        new AlertDialog.Builder(this)
+                .setTitle("游戏结束")
+                .setMessage("本局得分：" + score + "\n难度：" + difficulty)
+                .setCancelable(false)
+                .setPositiveButton("重开一局", (dialog, which) -> recreate())
+                .setNegativeButton("返回难度选择", (dialog, which) -> finish())
+                .show();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        // 回到前台：若 Surface 仍有效则恢复绘制线程
+        // 回到前台：若 Surface 仍有效则恢复绘制线程与 BGM
         if (game != null) {
             game.resumeGame();
         }
@@ -99,7 +132,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        // 切到后台：停掉绘制线程，避免后台空转耗电、也避免 Surface 失效后还在 lockCanvas
+        // 切到后台：停掉绘制线程、暂停 BGM，避免后台空转耗电
         if (game != null) {
             game.pauseGame();
         }

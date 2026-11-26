@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.os.Handler;
+import android.os.Message;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -55,12 +57,14 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
     /** 英雄机初始血量：与 Windows 版一致，靠 decreaseHp(Integer.MAX_VALUE) 表达“碰撞即死” */
     protected static final int HERO_HP = 1000000;
 
-    /** 游戏结束回调：由 Activity 用 runOnUiThread 切回主线程处理（子线程不能碰 UI） */
-    public interface GameOverListener {
-        void onGameOver(int score);
-    }
+    /** 游戏结束的消息类型（课件 p31–p32：子线程 sendMessage，主线程 handleMessage 接收） */
+    public static final int MSG_GAME_OVER = 1;
 
-    private GameOverListener gameOverListener;
+    /**
+     * 主线程的 Handler。课件 p30 的思考题「游戏结束时如何跳转到排行榜页面」给的答案就是这条路：
+     * BaseGame 跑在子线程无法直接更新 UI，所以把消息发给主线程的 Activity，由它去弹窗/跳页面。
+     */
+    private Handler gameOverHandler;
 
     // ==================== 绘制相关 ====================
     protected final SurfaceHolder surfaceHolder;
@@ -459,8 +463,8 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
         Log.i(TAG, "重新开始一局");
     }
 
-    public void setGameOverListener(GameOverListener listener) {
-        this.gameOverListener = listener;
+    public void setGameOverHandler(Handler handler) {
+        this.gameOverHandler = handler;
     }
 
     public int getScore() {
@@ -616,9 +620,10 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
             gameOverFlag = true;
             MusicManager.getInstance().playGameOver();
             Log.i(TAG, "Game Over! 最终得分：" + score);
-            if (gameOverListener != null) {
-                // 注意：这里在子线程，回调实现里必须 runOnUiThread
-                gameOverListener.onGameOver(score);
+            if (gameOverHandler != null) {
+                // 课件 p31：子线程用 sendMessage 把消息发给主线程，不能直接碰 UI
+                Message message = Message.obtain(gameOverHandler, MSG_GAME_OVER, score, 0);
+                message.sendToTarget();
             }
         }
     }
