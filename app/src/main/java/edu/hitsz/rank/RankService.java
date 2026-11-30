@@ -34,8 +34,9 @@ public class RankService {
     public static synchronized void init(Context context) {
         if (instance == null) {
             Context app = context.getApplicationContext();
-            instance = new RankService(new PlayerRecordFileDAOImpl(app));
-            Log.i(TAG, "RankService 初始化完成，存储实现：PlayerRecordFileDAOImpl");
+            // 实验内容 4：只替换实现类 —— 文件存储换成 SQLite，上层一行都不用改
+            instance = new RankService(new PlayerRecordSqliteDAOImpl(app));
+            Log.i(TAG, "RankService 初始化完成，存储实现：PlayerRecordSqliteDAOImpl");
         }
     }
 
