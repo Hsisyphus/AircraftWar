@@ -1,5 +1,6 @@
 package edu.hitsz;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -8,6 +9,7 @@ import android.util.Log;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -33,6 +35,12 @@ import edu.hitsz.rank.RankService;
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
+
+    /** 昵称为空时的默认值 */
+    private static final String DEFAULT_PLAYER_NAME = "玩家";
+
+    /** 记住上一次输入的昵称，省得每局都敲 */
+    private String lastPlayerName = DEFAULT_PLAYER_NAME;
 
     private BaseGame game;
 
@@ -109,18 +117,38 @@ public class MainActivity extends AppCompatActivity {
     /**
      * 游戏结束弹窗（在主线程执行）。
      * <p>
-     * 实验三阶段还没有排行榜页面（属实验四），所以这里只做到「重开一局 / 返回难度选择」；
-     * 等实验四做好 RankActivity，把「返回难度选择」换成 startActivity(RankActivity) 即可，
-     * 消息通路不用改。
+     * 实验四接入：弹窗里输入昵称 → 通过 {@link RankService} 存进数据库 → 跳排行榜页面。
+     * 课件 p30 那道思考题「游戏结束时如何跳转到排行榜页面」到这里就闭环了：
+     * 子线程发消息（BaseGame L625）→ 主线程 handleMessage → 这里 startActivity(RankActivity)。
      */
     private void showGameOverDialog(int score) {
         Log.i(TAG, "handleMessage 收到游戏结束消息，得分：" + score);
+
+        EditText nameInput = new EditText(this);
+        nameInput.setHint("输入你的昵称");
+        nameInput.setText(lastPlayerName);
+        nameInput.setSelection(nameInput.getText().length());
+
         new AlertDialog.Builder(this)
                 .setTitle("游戏结束")
                 .setMessage("本局得分：" + score + "\n难度：" + difficulty)
+                .setView(nameInput)
                 .setCancelable(false)
-                .setPositiveButton("重开一局", (dialog, which) -> recreate())
-                .setNegativeButton("返回难度选择", (dialog, which) -> finish())
+                .setPositiveButton("保存并看排行榜", (dialog, which) -> {
+                    String name = nameInput.getText().toString().trim();
+                    if (name.isEmpty()) {
+                        name = DEFAULT_PLAYER_NAME;
+                    }
+                    lastPlayerName = name;
+                    RankService.getInstance().addGameRecord(name, score, difficulty);
+                    Log.i(TAG, "已保存成绩：" + name + " / " + score + " / " + difficulty);
+
+                    Intent intent = new Intent(this, RankActivity.class);
+                    intent.putExtra(RankActivity.EXTRA_DIFFICULTY, difficulty);
+                    startActivity(intent);
+                    finish();
+                })
+                .setNegativeButton("再来一局", (dialog, which) -> recreate())
                 .show();
     }
 
