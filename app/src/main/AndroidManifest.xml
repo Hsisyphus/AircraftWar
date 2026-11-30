@@ -29,6 +29,13 @@
             </intent-filter>
         </activity>
 
+        <!-- 排行榜页：由游戏结束或难度页跳入，只走显式 Intent -->
+        <activity
+            android:name=".RankActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <!-- 游戏页：只由难度选择页通过显式 Intent 启动，所以 exported=false -->
         <activity
             android:name=".MainActivity"
