@@ -17,6 +17,7 @@ import edu.hitsz.application.BaseGame;
 import edu.hitsz.application.EasyGame;
 import edu.hitsz.application.HardGame;
 import edu.hitsz.application.NormalGame;
+import edu.hitsz.rank.RankService;
 
 /**
  * 游戏页（课件 p30 思考题里叫 GameActivity，本工程沿用实验二就有的 MainActivity 命名，职责相同）。
@@ -55,6 +56,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 实验四：排行榜服务需要一个 Context 才能拿到沙箱目录 / 数据库，先初始化
+        RankService.init(getApplicationContext());
 
         // 游戏过程中不要锁屏
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

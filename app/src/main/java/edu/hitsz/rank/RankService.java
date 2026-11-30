@@ -1,27 +1,47 @@
 package edu.hitsz.rank;
+
+import android.content.Context;
+import android.util.Log;
+
 import java.util.List;
 
 /**
- * 排行榜服务类，封装业务逻辑
+ * 排行榜服务类，封装业务逻辑（业务门面）。
+ * <p>
+ * 实验四的关键改造（课件 p14）：「文件存储与数据库存储对外提供**同一套 DAO 接口**，
+ * 只需替换实现类，Activity 与 Adapter 无需改动——这正是面向接口编程的价值。」
+ * <p>
+ * 所以这里把 {@link PlayerRecordDAO} 做成**可注入**的：换存储只要换一行 new，
+ * 上层 {@code RankActivity} / {@code RankAdapter} / {@code BaseGame} 完全不动。
  */
 public class RankService {
-    // 单例实例
-    private static RankService instance;
+
+    private static final String TAG = "RankService";
+
+    private static volatile RankService instance;
+
+    /** 数据访问接口（实现类可换：文件 / SQLite / 将来的网络 DAO） */
     private final PlayerRecordDAO recordDAO;
 
-    // 私有构造方法
-    private RankService() {
-        this.recordDAO = new PlayerRecordFileDAOImpl();
+    private RankService(PlayerRecordDAO recordDAO) {
+        this.recordDAO = recordDAO;
     }
 
-    // 双重校验锁单例
+    /**
+     * 初始化单例（幂等）。需要 Context 才能拿到沙箱/数据库，所以不能靠无参构造。
+     * 由 Activity 的 onCreate 调用。
+     */
+    public static synchronized void init(Context context) {
+        if (instance == null) {
+            Context app = context.getApplicationContext();
+            instance = new RankService(new PlayerRecordFileDAOImpl(app));
+            Log.i(TAG, "RankService 初始化完成，存储实现：PlayerRecordFileDAOImpl");
+        }
+    }
+
     public static RankService getInstance() {
         if (instance == null) {
-            synchronized (RankService.class) {
-                if (instance == null) {
-                    instance = new RankService();
-                }
-            }
+            throw new IllegalStateException("RankService 未初始化，请先调用 RankService.init(context)");
         }
         return instance;
     }
@@ -43,39 +63,24 @@ public class RankService {
     }
 
     /**
-     * 获取指定难度的排行榜
+     * 获取指定难度的排行榜（已按分数降序、同分按时间升序）
      * @param difficulty 游戏难度
-     * @return 排序后的记录列表
      */
     public List<PlayerRecord> getRankList(String difficulty) {
         return recordDAO.getRecordsByDifficulty(difficulty);
     }
 
     /**
-     * 控制台打印排行榜
-     * @param difficulty 游戏难度
+     * 删除单条游戏记录
      */
-    public void printRankList(String difficulty) {
-        List<PlayerRecord> rankList = getRankList(difficulty);
-        System.out.println("=========================================");
-        System.out.printf("           %s难度排行榜\n", difficulty.toUpperCase());
-        System.out.println("=========================================");
-        System.out.printf("%-4s\t%-10s\t%-6s\t%-20s\n", "名次", "玩家名", "得分", "游戏时间");
-        System.out.println("-----------------------------------------");
-        for (int i = 0; i < rankList.size(); i++) {
-            PlayerRecord record = rankList.get(i);
-            System.out.printf("%-4d\t%-10s\t%-6d\t%-20s\n",
-                    i+1,
-                    record.getPlayerName(),
-                    record.getScore(),
-                    record.getGameTime().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-            );
-        }
-        System.out.println("=========================================");
-    }
-
-    // 新增：删除单条游戏记录
     public void deleteGameRecord(String difficulty, PlayerRecord record) {
         recordDAO.deleteRecord(difficulty, record);
+    }
+
+    /**
+     * 清空某个难度的所有记录
+     */
+    public void clearGameRecords(String difficulty) {
+        recordDAO.clearRecords(difficulty);
     }
 }
