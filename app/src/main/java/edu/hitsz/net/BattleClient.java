@@ -14,6 +14,8 @@ import java.io.PrintWriter;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * 联机对战客户端（实验五 · 联机对战）。
@@ -56,6 +58,20 @@ public class BattleClient {
     }
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    /**
+     * 写线程：所有报文都排到这里串行发送。
+     * <p>
+     * 为什么必须有它：{@code sendDead()} 是游戏结束时由主线程（Handler.handleMessage）调的，
+     * 直接在 UI 线程写 Socket 会抛 {@code NetworkOnMainThreadException} ——
+     * 这就是课件 p13「主线程不能联网」那条硬约束。统一走单线程队列后，
+     * 调用方在主线程、子线程都能安全发报文。
+     */
+    private final ExecutorService writerPool = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "battle-writer");
+        t.setDaemon(true);
+        return t;
+    });
 
     private volatile Socket socket;
     private PrintWriter out;
@@ -129,7 +145,7 @@ public class BattleClient {
                         l.onWaiting();
                     }
                 });
-                out.println("{\"type\":\"JOIN\",\"name\":" + JSONObject.quote(youName) + "}");
+                writeLine("{\"type\":\"JOIN\",\"name\":" + JSONObject.quote(youName) + "}");
                 readLoop();
             } catch (IOException e) {
                 Log.e(TAG, "连接失败", e);
@@ -257,14 +273,20 @@ public class BattleClient {
     }
 
     private void send(String json) {
-        PrintWriter w = out;
-        if (w != null) {
-            Log.d(TAG, "发: " + json);
-            w.println(json);
-        }
+        writerPool.execute(() -> writeLine(json));
     }
 
-    /** 主动断开：先发 LEAVE 让对端知情，再关连接 */
+    /** 真正的写操作，只在 battle-writer 线程上执行 */
+    private synchronized void writeLine(String json) {
+        PrintWriter w = out;
+        if (w == null) {
+            return;
+        }
+        Log.d(TAG, "发: " + json);
+        w.println(json);
+    }
+
+    /** 主动断开：先发 LEAVE 让对端知情，再关连接（都在写线程上按顺序做） */
     public void disconnect() {
         disconnect(true);
     }
@@ -272,11 +294,14 @@ public class BattleClient {
     private void disconnect(boolean notifyServer) {
         matched = false;
         lastSentScore = -1;
-        if (notifyServer && connected) {
-            send("{\"type\":\"LEAVE\"}");
-        }
+        final boolean notify = notifyServer && connected;
         connected = false;
-        closeSocketQuietly();
+        writerPool.execute(() -> {
+            if (notify) {
+                writeLine("{\"type\":\"LEAVE\"}");
+            }
+            closeSocketQuietly();
+        });
     }
 
     private void closeSocketQuietly() {
