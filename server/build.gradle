@@ -1,0 +1,19 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+// 服务端是独立的 Java 程序（课件 p11：No Activity 项目 + Java Module，不依赖 Android）
+java {
+    // 不指定 toolchain：本机 JDK 25 直接编出 17 字节码，避免 Gradle 去下载 JDK 17
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+application {
+    mainClass = 'edu.hitsz.server.ServerMain'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

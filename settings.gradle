@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "AircraftWar"
 include ':app'
+// 实验五：独立 Java 服务端（Socket 8888 对战 + HTTP 8080 云排行榜），不依赖 Android
+include ':server'
