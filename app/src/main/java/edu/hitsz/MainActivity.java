@@ -19,6 +19,7 @@ import edu.hitsz.application.BaseGame;
 import edu.hitsz.application.EasyGame;
 import edu.hitsz.application.HardGame;
 import edu.hitsz.application.NormalGame;
+import edu.hitsz.net.BattleClient;
 import edu.hitsz.rank.RankService;
 
 /**
@@ -32,9 +33,15 @@ import edu.hitsz.rank.RankService;
  *       这就回答了课件的思考题「游戏结束时如何跳转到排行榜页面」——换页面/弹窗必须回主线程做。</li>
  * </ul>
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements BattleClient.Listener {
 
     private static final String TAG = "MainActivity";
+
+    /** 实验五：是否为联机对战（由 BattleActivity 配对成功后传入） */
+    public static final String EXTRA_ONLINE = "online";
+
+    /** 实验五：联机时的昵称 */
+    public static final String EXTRA_NICKNAME = "nickname";
 
     /** 昵称为空时的默认值 */
     private static final String DEFAULT_PLAYER_NAME = "玩家";
@@ -43,6 +50,12 @@ public class MainActivity extends AppCompatActivity {
     private String lastPlayerName = DEFAULT_PLAYER_NAME;
 
     private BaseGame game;
+
+    /** 联机模式标记 */
+    private boolean online = false;
+
+    /** 联机模式下"等待对手结束"的弹窗 */
+    private AlertDialog waitingDialog;
 
     /** 当前难度，默认简单模式（直接启动本页时兜底） */
     private String difficulty = DifficultySelectActivity.DIFFICULTY_EASY;
@@ -76,10 +89,25 @@ public class MainActivity extends AppCompatActivity {
         if (extra != null && !extra.isEmpty()) {
             difficulty = extra;
         }
-        Log.i(TAG, "本局难度：" + difficulty);
+
+        // 实验五：联机对战模式（由 BattleActivity 配对成功后带过来）
+        online = getIntent().getBooleanExtra(EXTRA_ONLINE, false);
+        String nick = getIntent().getStringExtra(EXTRA_NICKNAME);
+        if (nick != null && !nick.isEmpty()) {
+            lastPlayerName = nick;
+        }
+        if (online) {
+            // 联机固定普通难度，双方节奏一致；监听器交给本页收结算结果
+            difficulty = DifficultySelectActivity.DIFFICULTY_NORMAL;
+            BattleClient.getInstance().setListener(this);
+        }
+        Log.i(TAG, "本局难度：" + difficulty + (online ? "（联机对战）" : "（单机）"));
 
         // 按难度创建对应的游戏实现类（模板方法模式的具体子类）
         game = createGame(difficulty);
+
+        // 实验五：联机模式 —— HUD 显示对手分数，分数变化实时上报
+        game.setOnline(online);
 
         // 把主线程的 Handler 交给游戏线程，游戏结束时由它 sendMessage 回来
         game.setGameOverHandler(mHandler);
@@ -124,6 +152,12 @@ public class MainActivity extends AppCompatActivity {
     private void showGameOverDialog(int score) {
         Log.i(TAG, "handleMessage 收到游戏结束消息，得分：" + score);
 
+        // 实验五：联机模式下不走"存排行榜"，而是上报阵亡、等对手也结束，由服务端结算
+        if (online) {
+            showOnlineGameOver(score);
+            return;
+        }
+
         EditText nameInput = new EditText(this);
         nameInput.setHint("输入你的昵称");
         nameInput.setText(lastPlayerName);
@@ -150,6 +184,103 @@ public class MainActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("再来一局", (dialog, which) -> recreate())
                 .show();
+    }
+
+    // ==================================================================
+    // 实验五 · 联机对战：阵亡上报、等待对手、结算展示
+    // ==================================================================
+
+    /** 自己先死了：告诉服务端，然后等对手也死（服务端两方都死才结算） */
+    private void showOnlineGameOver(int score) {
+        BattleClient client = BattleClient.getInstance();
+        Log.i(TAG, "联机模式本局结束，上报阵亡，得分：" + score);
+        client.sendDead();
+
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        waitingDialog = new AlertDialog.Builder(this)
+                .setTitle("本局结束")
+                .setMessage("你的得分：" + score + "\n对手：" + client.getRivalName()
+                        + "（当前 " + client.getRivalScore() + " 分）\n\n等待对手也结束…")
+                .setCancelable(false)
+                .create();
+        waitingDialog.show();
+    }
+
+    /** 服务端结算到达：双方最终分数 + 胜负（课件 p4：两方都死亡，页面同步展示最终分数） */
+    private void showBattleResult(int myScore, int rivalScore, boolean win, boolean draw) {
+        if (!online) {
+            return;
+        }
+        if (waitingDialog != null) {
+            waitingDialog.dismiss();
+            waitingDialog = null;
+        }
+        String rival = BattleClient.getInstance().getRivalName();
+        String title = draw ? "平局" : (win ? "你赢了" : "你输了");
+        Log.i(TAG, "对战结算：" + myScore + " vs " + rivalScore + " -> " + title);
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage("你（" + BattleClient.getInstance().getYouName() + "）：" + myScore
+                        + "\n" + rival + "：" + rivalScore)
+                .setCancelable(false)
+                .setPositiveButton("返回大厅", (dialog, which) -> {
+                    BattleClient.getInstance().disconnect();
+                    finish();
+                })
+                .show();
+    }
+
+    // ================== BattleClient.Listener（回调都在主线程） ==================
+
+    @Override
+    public void onWaiting() {
+    }
+
+    @Override
+    public void onStart(String you, String rival) {
+        // 对局已经在本页进行中，重复 START 只记日志
+        Log.i(TAG, "START：" + you + " vs " + rival);
+    }
+
+    @Override
+    public void onRivalScore(int score) {
+        // HUD 每帧直接读 BattleClient.getRivalScore()，这里只记日志，避免多余 UI 操作
+        Log.d(TAG, "对手分数更新：" + score);
+    }
+
+    @Override
+    public void onRivalDead(String name, int score) {
+        Log.i(TAG, "对手阵亡：" + name + " 得分=" + score);
+    }
+
+    @Override
+    public void onRivalLeft(String name) {
+        if (!online || isFinishing()) {
+            return;
+        }
+        if (waitingDialog != null) {
+            waitingDialog.dismiss();
+            waitingDialog = null;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("对战中段")
+                .setMessage(name + " 已离开，本局不再结算")
+                .setCancelable(false)
+                .setPositiveButton("返回大厅", (dialog, which) -> finish())
+                .show();
+    }
+
+    @Override
+    public void onResult(int myScore, int rivalScore, boolean win, boolean draw) {
+        showBattleResult(myScore, rivalScore, win, draw);
+    }
+
+    @Override
+    public void onError(String message) {
+        Log.w(TAG, "网络错误：" + message);
     }
 
     @Override

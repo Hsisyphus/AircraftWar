@@ -78,6 +78,11 @@ public class BattleClient {
         this.listener = listener;
     }
 
+    /** 当前监听者，页面销毁时用它判断"回调是不是还该给我" */
+    public Listener getListener() {
+        return listener;
+    }
+
     /** 已连上服务端（还没配对） */
     public boolean isConnected() {
         return connected;

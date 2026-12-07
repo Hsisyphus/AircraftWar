@@ -22,6 +22,7 @@ import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.bullet.EnemyBullet;
 import edu.hitsz.factory.PropFactory;
+import edu.hitsz.net.BattleClient;
 import edu.hitsz.prop.AbstractProp;
 import edu.hitsz.prop.observer.BombEventSubject;
 import edu.hitsz.prop.observer.FreezeEventSubject;
@@ -86,6 +87,17 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
 
     /** 触屏抬升量：手指按下会挡住英雄机，需要把英雄机画在手指上方 */
     private float touchLift = 0f;
+
+    /** 实验五：联机模式（HUD 显示对手分数、分数变化实时上报服务端） */
+    private boolean online = false;
+
+    public void setOnline(boolean online) {
+        this.online = online;
+    }
+
+    public boolean isOnline() {
+        return online;
+    }
 
     private final Paint hudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint overlayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -307,6 +319,16 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
         hudPaint.setTextAlign(Paint.Align.LEFT);
         canvas.drawText("SCORE: " + score, 10f, 25f, hudPaint);
         canvas.drawText("LIFE: " + heroAircraft.getHp(), 10f, 45f, hudPaint);
+
+        // 实验五 · 联机对战：右上角实时显示对手分数
+        // 值来自服务端转发（BattleClient 收到后写入 volatile 字段），这里只读，不碰网络
+        if (online) {
+            BattleClient client = BattleClient.getInstance();
+            hudPaint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText("RIVAL " + client.getRivalName(), LOGIC_W - 10f, 25f, hudPaint);
+            canvas.drawText("SCORE: " + client.getRivalScore(), LOGIC_W - 10f, 45f, hudPaint);
+            hudPaint.setTextAlign(Paint.Align.LEFT);
+        }
     }
 
     private void drawGameOverOverlay(Canvas canvas) {
@@ -564,6 +586,10 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
                     // 敌机被击毁
                     if (enemy.notValid()) {
                         score += enemy instanceof BossEnemy ? 100 : 10;
+                        if (online) {
+                            // 实验五：分数一变就上报，服务端立即转发给对端（课件 p4「实时同步」）
+                            BattleClient.getInstance().sendScore(score);
+                        }
                         String propClassNames = enemy.dropProp();
                         if (propClassNames != null) {
                             String[] propsArr = propClassNames.split(",");

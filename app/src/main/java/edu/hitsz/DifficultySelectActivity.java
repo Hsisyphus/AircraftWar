@@ -49,11 +49,14 @@ public class DifficultySelectActivity extends AppCompatActivity implements View.
         Button normalBtn = findViewById(R.id.normalBtn);
         Button hardBtn = findViewById(R.id.hardBtn);
         Switch musicSwitch = findViewById(R.id.musicSwitch);
+        Button onlineBtn = findViewById(R.id.onlineBtn);
 
         // 课件 p13 步骤②：为事件源注册监听器，参数是 this
         easyBtn.setOnClickListener(this);
         normalBtn.setOnClickListener(this);
         hardBtn.setOnClickListener(this);
+        // 实验五：联机对战入口
+        onlineBtn.setOnClickListener(v -> startActivity(new Intent(this, BattleActivity.class)));
 
         // 音乐开关：CompoundButton 用的是 OnCheckedChangeListener，与 OnClickListener 不是同一个接口
         musicSwitch.setChecked(MusicManager.getInstance().isSoundEnabled());
