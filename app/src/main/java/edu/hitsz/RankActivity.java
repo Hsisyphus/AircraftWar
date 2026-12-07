@@ -1,5 +1,6 @@
 package edu.hitsz;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ListView;
@@ -65,6 +66,12 @@ public class RankActivity extends AppCompatActivity {
         lvRank.setAdapter(adapter);
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        // 实验五：进云排行榜（数据来自服务端 HTTP 接口）
+        findViewById(R.id.btnCloud).setOnClickListener(v -> {
+            Intent intent = new Intent(this, CloudRankActivity.class);
+            intent.putExtra(CloudRankActivity.EXTRA_DIFFICULTY, difficulty);
+            startActivity(intent);
+        });
         findViewById(R.id.btnClear).setOnClickListener(v -> confirmClear());
 
         refreshEmptyHint();

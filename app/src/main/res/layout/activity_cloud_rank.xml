@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  云排行榜页面（实验五 · 其他网络功能）
+  与实验四的本地榜同一套视觉，但数据来自服务端 HTTP 接口。
+  列表用 ArrayAdapter（课件 p7：纯文字单列、无交互 → 极简适配器足够）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFF3E0"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tvCloudTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="center"
+        android:text="云排行榜"
+        android:textColor="#C62828"
+        android:textSize="32sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvCloudStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingBottom="8dp"
+        android:text="加载中…"
+        android:textColor="#666666"
+        android:textSize="14sp" />
+
+    <ListView
+        android:id="@+id/lvCloud"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="#E0E0E0"
+        android:dividerHeight="1dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <Button
+            android:id="@+id/btnCloudUpload"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="上传本机最高分"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btnCloudRefresh"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:text="刷新"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btnCloudBack"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="返回"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+</LinearLayout>
