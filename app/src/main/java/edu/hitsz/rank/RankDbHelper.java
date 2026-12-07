@@ -11,7 +11,7 @@ import android.database.sqlite.SQLiteOpenHelper;
  * {@code onUpgrade()} 版本号升高时做迁移；数据库文件落在
  * {@code data/data/[App包名]/databases/rank.db}，默认私有。
  * <p>
- * 与课件示例的差异（有意为之，写清楚便于答辩）：
+ * 与课件示例的差异：
  * 1. 课件建表是 {@code _id INTEGER PRIMARY KEY}，这里加 {@code AUTOINCREMENT}，
  *    否则 insert 不传 _id 时主键会是 NULL；
  * 2. 课件表只有 name/score/time，这里多一列 {@code difficulty} —— 我们的排行榜是
