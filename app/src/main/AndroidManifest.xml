@@ -2,6 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!--
+      实验五 · 网络编程（课件 p13 的硬约束①）：不声明 INTERNET 权限，连接直接失败。
+      Socket 走 TCP 自定义端口，不受明文流量策略影响；云排行榜走 http，需要下面第 3 条。
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 课件 p13：Android 9+ 默认禁止明文流量，云排行榜用的是 http://，所以要显式放行 -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -10,6 +19,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.AircraftWar">
 
         <!--
