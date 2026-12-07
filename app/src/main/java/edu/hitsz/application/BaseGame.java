@@ -72,10 +72,17 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
     private volatile boolean running = false;
     private volatile boolean surfaceValid = false;
 
-    // 屏幕映射：真实像素 = 逻辑坐标 * scale + offset（居中留边 letterbox）
+    // 屏幕映射：真实像素 = 逻辑坐标 * scale + offset
     private float scale = 1f;
     private float offsetX = 0f;
     private float offsetY = 0f;
+
+    /**
+     * 逻辑高度：宽度按 512 等比铺满屏幕后，纵向能容纳的逻辑高度。
+     * 长屏手机（如 1080x2400，比例 20:9）上它会比 LOGIC_H=768 大，
+     * 这样玩法区铺满全屏、不会在底部留下黑边。
+     */
+    private float logicH = LOGIC_H;
 
     /** 触屏抬升量：手指按下会挡住英雄机，需要把英雄机画在手指上方 */
     private float touchLift = 0f;
@@ -147,12 +154,15 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
         if (width <= 0 || height <= 0) {
             return;
         }
-        // 比例换算：取较小缩放比，保证 512x768 完整可见，多余部分留黑边
-        scale = Math.min(width / (float) LOGIC_W, height / (float) LOGIC_H);
-        offsetX = (width - LOGIC_W * scale) / 2f;
-        offsetY = (height - LOGIC_H * scale) / 2f;
+        // 适配：宽度铺满屏幕，逻辑高度按屏幕实际比例推出，纵向不留黑边
+        // （如果仍用 min 缩放，1080x2400 上会上下各留 390px 黑边）
+        scale = width / (float) LOGIC_W;
+        logicH = height / scale;
+        offsetX = 0f;
+        offsetY = 0f;
         Log.i(TAG, "surfaceChanged：" + width + "x" + height
-                + " scale=" + scale + " offset=(" + offsetX + "," + offsetY + ")");
+                + " scale=" + scale + " logicH=" + logicH
+                + " offset=(" + offsetX + "," + offsetY + ")");
     }
 
     @Override
@@ -243,11 +253,12 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
         if (currentBackground == null || heroAircraft == null) {
             return;
         }
-        // 1. 滚动背景
+        // 1. 滚动背景：铺 3 张，保证长屏手机上纵向也盖满（不留黑边）
         canvas.drawBitmap(currentBackground, 0, backGroundTop - LOGIC_H, null);
         canvas.drawBitmap(currentBackground, 0, backGroundTop, null);
+        canvas.drawBitmap(currentBackground, 0, backGroundTop + LOGIC_H, null);
         backGroundTop += 1;
-        if (backGroundTop == LOGIC_H) {
+        if (backGroundTop >= LOGIC_H) {
             backGroundTop = 0;
         }
 
@@ -300,18 +311,18 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
 
     private void drawGameOverOverlay(Canvas canvas) {
         overlayPaint.setColor(Color.argb(150, 0, 0, 0));
-        canvas.drawRect(0f, 0f, LOGIC_W, LOGIC_H, overlayPaint);
+        canvas.drawRect(0f, 0f, LOGIC_W, logicH, overlayPaint);
 
         overlayPaint.setColor(Color.WHITE);
         overlayPaint.setFakeBoldText(true);
         overlayPaint.setTextAlign(Paint.Align.CENTER);
         overlayPaint.setTextSize(52f);
-        canvas.drawText("GAME OVER", LOGIC_W / 2f, LOGIC_H / 2f - 30f, overlayPaint);
+        canvas.drawText("GAME OVER", LOGIC_W / 2f, logicH / 2f - 30f, overlayPaint);
         overlayPaint.setTextSize(30f);
-        canvas.drawText("本局得分：" + score, LOGIC_W / 2f, LOGIC_H / 2f + 30f, overlayPaint);
+        canvas.drawText("本局得分：" + score, LOGIC_W / 2f, logicH / 2f + 30f, overlayPaint);
         overlayPaint.setFakeBoldText(false);
         overlayPaint.setTextSize(24f);
-        canvas.drawText("点击屏幕重新开始", LOGIC_W / 2f, LOGIC_H / 2f + 100f, overlayPaint);
+        canvas.drawText("点击屏幕重新开始", LOGIC_W / 2f, logicH / 2f + 100f, overlayPaint);
     }
 
     // ==================================================================
@@ -345,8 +356,8 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
         }
         if (ly < 0) {
             ly = 0;
-        } else if (ly > LOGIC_H) {
-            ly = LOGIC_H;
+        } else if (ly > logicH) {
+            ly = logicH;
         }
         heroAircraft.setLocation(lx, ly);
     }
@@ -435,7 +446,7 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
     protected void resetHero() {
         heroAircraft = HeroAircraft.getInstance();
         heroAircraft.reset(LOGIC_W / 2,
-                LOGIC_H - ImageManager.HERO_IMAGE.getHeight(),
+                (int) (logicH - ImageManager.HERO_IMAGE.getHeight()),
                 0, 0, HERO_HP);
     }
 
