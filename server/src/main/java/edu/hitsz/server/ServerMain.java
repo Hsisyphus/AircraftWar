@@ -29,7 +29,9 @@ public class ServerMain {
         Log.info(" 模拟器联机：客户端填 10.0.2.2");
         Log.info("========================================");
 
-        Path dataDir = Path.of("server", "data");
+        // 数据目录跟随"运行目录"：gradle :server:run 时 user.dir = server/，
+// 直接用 "server", "data" 会变成 server/server/data（联调时踩到过）
+        Path dataDir = Path.of(System.getProperty("user.dir"), "data");
         RankHttpServer http;
         try {
             http = new RankHttpServer(new RankFileDao(dataDir.resolve("cloud_rank.tsv")));

@@ -17,3 +17,4 @@ local.properties
 # 各模块的构建产物（/build 只匹配根目录，模块下要单独忽略）
 */build/
 server/data/
+server/server/
