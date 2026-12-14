@@ -12,8 +12,24 @@ java {
 
 application {
     mainClass = 'edu.hitsz.server.ServerMain'
+
+    // 控制台中文乱码的根因：Windows 终端默认 cp936(GBK)，却按 GBK 去解码 JVM 输出的
+    // UTF-8 字节，显示成「锟斤拷」。这里把 JVM 输出编码钉死为 UTF-8（保证跨平台一致），
+    // 终端侧再执行一次 `chcp 65001`，两边就对齐了。
+    applicationDefaultJvmArgs = [
+            '-Dfile.encoding=UTF-8',
+            '-Dstdout.encoding=UTF-8',
+            '-Dstderr.encoding=UTF-8'
+    ]
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// gradle :server:run 是通过 JavaExec 起子进程的，这里再显式给一次编码参数
+tasks.withType(JavaExec).configureEach {
+    systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'stdout.encoding', 'UTF-8'
+    systemProperty 'stderr.encoding', 'UTF-8'
 }
