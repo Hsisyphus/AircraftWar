@@ -29,7 +29,7 @@ public class BattleRoom {
 
     /** 开局：双方各自被告知“你叫谁、对手叫什么” */
     public void start() {
-        Log.info("对战开始：" + a.name() + " VS " + b.name());
+        Log.info("Battle started: " + a.name() + " vs " + b.name());
         a.send(Json.obj("type", "START", "you", a.name(), "rival", b.name()));
         b.send(Json.obj("type", "START", "you", b.name(), "rival", a.name()));
     }
@@ -41,7 +41,7 @@ public class BattleRoom {
         }
         PlayerConn to = (from == a) ? b : a;
         to.send(Json.obj("type", "RIVAL_SCORE", "score", score));
-        Log.info("转发分数：" + from.name() + "=" + score + " -> " + to.name());
+        Log.info("Forward score: " + from.name() + "=" + score + " -> " + to.name());
     }
 
     /** 一方阵亡；两方都死了才结算 */
@@ -56,10 +56,10 @@ public class BattleRoom {
         }
         PlayerConn to = (from == a) ? b : a;
         to.send(Json.obj("type", "RIVAL_DEAD", "name", from.name(), "score", from.score()));
-        Log.info("转发阵亡：" + from.name() + " -> " + to.name());
+        Log.info("Forward dead: " + from.name() + " -> " + to.name());
 
         if (aDead && bDead) {
-            finish("双方阵亡");
+            finish("both dead");
         }
     }
 
@@ -70,7 +70,7 @@ public class BattleRoom {
         }
         PlayerConn to = (who == a) ? b : a;
         to.send(Json.obj("type", "RIVAL_LEFT", "name", who.name()));
-        Log.info("对手离开：" + who.name() + "，通知 " + to.name());
+        Log.info("Rival left: " + who.name() + ", notify " + to.name());
         finished = true;
     }
 
@@ -89,7 +89,7 @@ public class BattleRoom {
                 "you", b.name(), "rival", a.name(),
                 "myScore", sb, "rivalScore", sa,
                 "win", bWin, "draw", sa == sb));
-        Log.info("对结束算（" + reason + "）：" + a.name() + "=" + sa + "  " + b.name() + "=" + sb
-                + "  胜者=" + (sa == sb ? "平局" : (aWin ? a.name() : b.name())));
+        Log.info("Battle finished (" + reason + "): " + a.name() + "=" + sa + "  " + b.name() + "=" + sb
+                + "  winner=" + (sa == sb ? "draw" : (aWin ? a.name() : b.name())));
     }
 }

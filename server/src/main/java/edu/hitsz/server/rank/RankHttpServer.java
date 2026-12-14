@@ -35,7 +35,7 @@ public class RankHttpServer {
         server.createContext("/api/ranks", this::handleRanks);
         server.setExecutor(null);
         server.start();
-        Log.info("云排行榜 HTTP 服务已启动，监听端口 " + PORT + "（POST/GET /api/ranks）");
+        Log.info("Cloud rank HTTP server listening on port " + PORT + " (POST/GET /api/ranks)");
     }
 
     private void handleRanks(HttpExchange ex) throws IOException {
@@ -56,10 +56,10 @@ public class RankHttpServer {
             } else if ("OPTIONS".equalsIgnoreCase(method)) {
                 reply(ex, 204, "");
             } else {
-                reply(ex, 405, Json.obj("code", 405, "message", "只支持 GET/POST"));
+                reply(ex, 405, Json.obj("code", 405, "message", "Only GET/POST supported"));
             }
         } catch (Exception e) {
-            Log.error("处理请求异常：" + e);
+            Log.error("Request failed: " + e);
             reply(ex, 500, Json.obj("code", 500, "message", "server error"));
         } finally {
             ex.close();

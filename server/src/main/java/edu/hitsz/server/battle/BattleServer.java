@@ -34,17 +34,17 @@ public class BattleServer {
     /** 启动监听（阻塞式，由 ServerMain 放到独立线程里调用） */
     public void start() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
-            Log.info("对战服务已启动，监听端口 " + PORT);
+            Log.info("Battle server listening on port " + PORT);
             while (true) {
                 Socket socket = serverSocket.accept();
                 PlayerConn conn = new PlayerConn(socket);
-                Log.info("客户端接入：" + conn.remote() + "（等待 JOIN）");
+                Log.info("Client connected: " + conn.remote() + " (waiting JOIN)");
                 Thread t = new Thread(conn, "client-" + conn.remote());
                 t.setDaemon(true);
                 t.start();
             }
         } catch (IOException e) {
-            Log.error("对战服务异常退出：" + e.getMessage());
+            Log.error("Battle server stopped: " + e.getMessage());
         }
     }
 
@@ -60,7 +60,7 @@ public class BattleServer {
         if (other == null) {
             waiting.add(conn);
             conn.send(Json.obj("type", "WAIT"));
-            Log.info("等待对手：" + conn.name() + "，队列长度=" + waiting.size());
+            Log.info("Waiting for rival: " + conn.name() + ", queue size=" + waiting.size());
             return;
         }
         waiting.remove(other);

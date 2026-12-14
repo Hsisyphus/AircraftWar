@@ -32,7 +32,7 @@ public class RankFileDao implements RankDao {
                 Files.createFile(file);
             }
         } catch (IOException e) {
-            Log.error("初始化榜单文件失败：" + e.getMessage());
+            Log.error("Init rank file failed: " + e.getMessage());
         }
     }
 
@@ -43,9 +43,9 @@ public class RankFileDao implements RankDao {
         try {
             Files.writeString(file, line, StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            Log.info("云榜单入库：" + record.name + " / " + record.score + " / " + record.difficulty);
+            Log.info("Rank inserted: " + record.name + " / " + record.score + " / " + record.difficulty);
         } catch (IOException e) {
-            Log.error("写入榜单失败：" + e.getMessage());
+            Log.error("Insert failed: " + e.getMessage());
         }
     }
 
@@ -64,7 +64,7 @@ public class RankFileDao implements RankDao {
                 }
             }
         } catch (IOException | NumberFormatException e) {
-            Log.error("读取榜单失败：" + e.getMessage());
+            Log.error("Read failed: " + e.getMessage());
         }
         // 排序放服务端（课件 p18：别让手机全表排序）
         all.sort(Comparator.comparingInt((RankRecord r) -> r.score).reversed()

@@ -24,9 +24,9 @@ public class ServerMain {
 
     public static void main(String[] args) {
         Log.info("========================================");
-        Log.info(" AircraftWar 服务端启动中");
-        Log.info(" 本机 IP（真机联机时客户端填这个）：" + localIp());
-        Log.info(" 模拟器联机：客户端填 10.0.2.2");
+        Log.info(" AircraftWar server starting");
+        Log.info(" Local IP (use this from a real phone): " + localIp());
+        Log.info(" Emulator: client should connect to 10.0.2.2");
         Log.info("========================================");
 
         // 数据目录跟随"运行目录"：gradle :server:run 时 user.dir = server/，
@@ -37,7 +37,7 @@ public class ServerMain {
             http = new RankHttpServer(new RankFileDao(dataDir.resolve("cloud_rank.tsv")));
             http.start();
         } catch (Exception e) {
-            Log.error("云排行榜服务启动失败：" + e.getMessage());
+            Log.error("Cloud rank service failed to start: " + e.getMessage());
             return;
         }
 

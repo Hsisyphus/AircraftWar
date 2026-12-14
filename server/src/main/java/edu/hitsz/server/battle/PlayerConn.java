@@ -79,7 +79,7 @@ public class PlayerConn implements Runnable {
         }
         out.println(json);
         if (out.checkError()) {
-            Log.warn("发送失败，连接可能已断开：" + remote);
+            Log.warn("Send failed, connection may be closed: " + remote);
             close();
         }
     }
@@ -92,7 +92,7 @@ public class PlayerConn implements Runnable {
                 handle(line);
             }
         } catch (IOException e) {
-            Log.warn("读取异常 " + remote + " : " + e.getMessage());
+            Log.warn("Read error " + remote + " : " + e.getMessage());
         } finally {
             close();
         }
@@ -104,7 +104,7 @@ public class PlayerConn implements Runnable {
         switch (type) {
             case "JOIN" -> {
                 name = Json.getString(msg, "name", "玩家");
-                Log.info("玩家加入：" + name + " (" + remote + ")");
+                Log.info("Player joined: " + name + " (" + remote + ")");
                 BattleServer.getInstance().onJoin(this);
             }
             case "SCORE" -> {
@@ -116,14 +116,14 @@ public class PlayerConn implements Runnable {
                 }
             }
             case "DEAD" -> {
-                Log.info("玩家阵亡：" + name + " 得分=" + score);
+                Log.info("Player dead: " + name + " score=" + score);
                 BattleRoom r = room;
                 if (r != null) {
                     r.onDead(this);
                 }
             }
             case "LEAVE" -> close();
-            default -> Log.warn("未知报文类型：" + type + " <- " + line);
+            default -> Log.warn("Unknown message type: " + type + " <- " + line);
         }
     }
 
@@ -142,7 +142,7 @@ public class PlayerConn implements Runnable {
         if (r != null) {
             r.onLeave(this);
         }
-        Log.info("连接关闭：" + name + " (" + remote + ")");
+        Log.info("Connection closed: " + name + " (" + remote + ")");
     }
 
     /** 给 HUD / 日志用的简单快照 */
