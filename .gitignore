@@ -18,3 +18,6 @@ local.properties
 */build/
 server/data/
 server/server/
+
+# IDE 本地配置（每个人机器不一样，不入库）
+.idea/
